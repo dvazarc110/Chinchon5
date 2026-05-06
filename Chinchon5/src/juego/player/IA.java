@@ -51,13 +51,103 @@ public class IA extends Player {
     public boolean quiereRoboDescarte(Carta visible) {
 
         List<Carta> simulacion = new ArrayList<>(getMano());
-        List<Carta> simulacion2;
+        List<Carta> aux;
+        List<Carta> aux2;
+        List<Carta> aux3;
         Carta peor = null;
+        ResultadoCombinacion r;
         int valorActual, valorNuevo;
         int valorNuevoFinal = -100;
+        boolean result = false;
+        boolean check;
         simulacion.add(visible);
-
-        valorActual = evaluador.evaluar(getMano(), this);
+        r = new CombinadorMano().analizar(simulacion, this);
+        
+        if(r.getSobrantes().size() <= 5) {
+        	for(List<Carta> combi : r.getCombinaciones()) {
+        		if(combi.contains(visible)) {
+        			result = true;
+        		}
+        	}
+        }
+        
+        if(result == false) {
+        	aux = new ArrayList<>(r.getSobrantes());
+        	aux.remove(visible);
+        	for(Carta c : aux) {
+        		if(c.getValor() == visible.getValor()) {
+        			result = true;
+        		}else if(((c.getTipo().ordinal())-1 == visible.getTipo().ordinal()) || ((c.getTipo().ordinal())-2 == visible.getTipo().ordinal())) {
+        			if(c.getPalo().equals(visible.getPalo())) {
+        				result = true;
+        			}
+        		}else if(((c.getTipo().ordinal())+1 == visible.getTipo().ordinal()) || ((c.getTipo().ordinal())+2 == visible.getTipo().ordinal())) {
+        			if(c.getPalo().equals(visible.getPalo())) {
+        				result = true;
+        			}
+        		}
+        	}
+        }
+        
+        if(result == false) {
+        	peor = evaluador.highercardwasteable(r.getSobrantes(), this);
+        	if(peor == visible) {
+        		return false;
+        	}else {
+        		aux = new ArrayList<>(r.getSobrantes());
+        		aux2 = new ArrayList<>();
+        		aux3 = new ArrayList<>();
+            	aux.remove(peor);
+            	do {
+            		check = false;
+            		
+            		if(!(aux3.isEmpty())) {
+            			peor = evaluador.highercardwasteable(aux, this);
+            			if((peor != null) && (aux.size() > 1)) {
+            				aux.remove(peor);
+            			}
+            			aux3 = new ArrayList<>();
+            		}
+            		
+	            	for(Carta c : aux) {
+	            		if(peor == visible) {
+	            			return false;
+	            		}else if(c.getValor() == peor.getValor()) {
+	            			if(peor != c) {
+	            				aux3.add(c);
+	            			}
+	            		}else if(((c.getTipo().ordinal())-1 == peor.getTipo().ordinal()) || ((c.getTipo().ordinal())-2 == peor.getTipo().ordinal())) {
+	            			if(c.getPalo().equals(peor.getPalo())) {
+	            				aux3.add(c);
+	            			}
+	            		}else if(((c.getTipo().ordinal())+1 == peor.getTipo().ordinal()) || ((c.getTipo().ordinal())+2 == peor.getTipo().ordinal())) {
+	            			if(c.getPalo().equals(peor.getPalo())) {
+	            				aux3.add(c);
+	            			}
+	            		}
+	             	}
+	            	
+	            	if(aux3.isEmpty()) {
+	            		check = true;
+	            	}else {
+	            		aux2.addAll(aux3);
+	            	}
+	            	
+        		}while (!check);
+            	
+            	if(!(aux2.isEmpty())) {
+            		if((visible.getValor()+2) <= peor.getValor()) {
+            			result = true;
+            		}else {
+            			return false;
+            		}
+            	}
+        	}
+        }
+        
+        return result;
+        
+        /*valorActual = evaluador.evaluar(getMano(), this);
         valorNuevo = evaluador.evaluar(simulacion, this);
         if(valorNuevo > valorNuevoFinal) {
     		valorNuevoFinal = valorNuevo;
@@ -68,7 +158,7 @@ public class IA extends Player {
         	return false;
         }else { 
         	return true;
-        }
+        }*/
         
         /*for(Carta c : simulacion) {
         	simulacion2 = new ArrayList<>(simulacion);
